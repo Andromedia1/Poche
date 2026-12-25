@@ -19,13 +19,13 @@
 @media(prefers-color-scheme:dark){:root{--bg:#0D1424;--card:#17213A;--ink:#EAEFF8;--mut:#9AA8C2;--line:#293553;--field:#101A30;--denim:#34508A;--deep:#22365F;--accent:#A9C0F2;--onacc:#101A30;--good:#62CDA3;--bad:#FF9A84;--c1:#7F8DA8;--c2:#E27A62;--c3:#F0A654;--c4:#7FA0EA}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
+body{margin:0;position:fixed;inset:0;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--thread);outline-offset:2px}
 h1,h2,p{margin:0}
 .num,.big{font-family:ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif;font-variant-numeric:tabular-nums}
-#app{max-width:560px;margin:auto;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 150px)}
+#app{flex:1;min-height:0;width:100%;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:12px max(16px,calc(50vw - 264px)) 28px}
 header{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;margin-bottom:12px}
 h1{font-size:22px;font-weight:700;letter-spacing:-.01em}
 h2{font-size:17px;font-weight:700;margin-bottom:10px}
@@ -38,12 +38,13 @@ h2{font-size:17px;font-weight:700;margin-bottom:10px}
 .hero2{text-align:center;padding:28px 0 12px}.hero2 span{color:var(--mut)}.hero2 .big{font-size:clamp(42px,14vw,58px);font-weight:700;letter-spacing:-.03em;line-height:1.15}
 .list{padding:4px 18px}.li{display:flex;width:100%;align-items:center;gap:10px;text-align:left;min-height:60px;padding:8px 0;border-top:1px solid var(--line)}.li:first-child{border-top:0}
 .li>span{flex:1;min-width:0}.li strong,summary strong{display:block;font-weight:600}.li small,summary small,.cmpr small{display:block;font-size:13px;color:var(--mut)}.li b{font-size:18px;white-space:nowrap}.ch{font-style:normal;color:var(--mut);font-size:22px;line-height:1}
-.fab{position:fixed;right:max(16px,calc(50vw - 264px));bottom:calc(env(safe-area-inset-bottom) + 80px);height:54px;padding:0 20px 0 15px;border-radius:27px;background:var(--thread);color:#1B1206;font-weight:700;display:flex;align-items:center;gap:7px;box-shadow:0 5px 16px #0005;z-index:4}.fab svg{width:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+.fab{height:44px;padding:0 15px 0 10px;border-radius:22px;background:var(--thread);color:#1B1206;font-weight:700;display:flex;align-items:center;gap:4px;flex:none}.fab svg{width:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+header h1{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hr{display:flex;align-items:center;gap:8px;flex:none}
 .ed{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px}.ed input{width:112px;min-height:44px;text-align:right;padding:0 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--field);font-weight:700;font-size:17px}
 .cmp h2{margin-bottom:6px}.cmpr{display:flex;justify-content:space-between;margin-bottom:10px}.cmpr b{font-size:22px}.cmpr span:last-child{text-align:right}.mut2{color:var(--mut);font-weight:500}
 summary{display:flex;align-items:center;justify-content:space-between;min-height:44px;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}summary::after{content:"›";font-size:24px;color:var(--mut)}details[open]>summary::after{transform:rotate(90deg)}
 .seg.sm{margin-top:8px}.seg.sm button{min-height:38px;font-size:14px}
-body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:6}
+.row small{display:block;font-size:13px;color:var(--mut);font-weight:400}h3{font-size:14px;font-weight:700;color:var(--mut);margin:20px 0 2px}details h3+.row{border-top:0}
 /* poche */
 .pocket{position:relative;height:216px;margin-top:2px}
 .note{position:absolute;left:50%;width:62%;height:100px;bottom:112px;border-radius:10px;background:#D9E7D3;border:2px solid #9DB894;transition:transform .7s cubic-bezier(.2,.9,.3,1.15)}
@@ -85,7 +86,7 @@ input[type=range]{width:100%;height:36px;accent-color:var(--thread);margin:2px 0
 .tri button{background:var(--card);border-radius:16px;padding:13px 6px;text-align:center;font-size:13px;color:var(--mut)}
 .tri b{display:block;font-size:clamp(16px,5vw,20px);color:var(--ink);margin-top:3px}
 .tri .on{outline:2.5px solid var(--thread)}
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(env(safe-area-inset-bottom) + 6px);z-index:5}
+nav{flex:none;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(env(safe-area-inset-bottom) + 6px);z-index:5}
 nav div{display:flex;max-width:560px;margin:auto}
 nav button{flex:1;min-width:0;padding:0;min-height:52px;font-size:11.5px;font-weight:600;color:var(--mut);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
 nav button[aria-current=page]{color:var(--accent)}
@@ -148,6 +149,16 @@ function tauxGlobal(r,s){
   return{gagne:r2(gagne),impots,pct:gagne>0?impots/gagne*100:0};
 }
 const part=(impot,base)=>base>0?impot/base*100:0;
+// Détail de l'IR du foyer, tranche par tranche
+function detailIR(r,s){
+  const g=s.ibkrMode==="bareme"?Math.max(0,s.ibkr):0,base=s.revenus+g+r.exces,q=base/s.parts,L=[];let bas=0;
+  for(const [haut,taux] of s.tranches){
+    const h=haut==null?Infinity:haut;
+    if(q>bas){const m=Math.min(q,h)-bas;L.push({bas,haut,taux,montant:m,impot:m*taux/100})}
+    bas=h;if(q<=h)break;
+  }
+  return{base,q,g,L,ir:r2(impotBareme(base,s)),irRev:r2(impotBareme(s.revenus,s)),irIbkr:r2(impotBareme(s.revenus+g,s)-impotBareme(s.revenus,s))};
+}
 function annee(ops,s,an,taux){
   let ca=0,frais=0,attente=0;
   for(const o of ops){
@@ -234,7 +245,7 @@ const val=n=>n?String(n).replace(".",","):"";
 const jour=d=>d.split("-").reverse().join("/");
 let S=()=>D.reglages,tx=()=>S().taux[S().scenario];
 const p1=n=>n.toFixed(1).replace(".",",").replace(",0","")+" %";
-let per="fin",vue="home",an=Math.max(new Date().getFullYear(),S().premierExercice),form={t:"dep"},tab="poche",filtre="tout",ptab="comparer",ouvert="foyer",sim=null,sansFRR=false,cout={ttc:"1000",tva:20};
+let calcOuvert=false,per="fin",vue="home",an=Math.max(new Date().getFullYear(),S().premierExercice),form={t:"dep"},tab="poche",filtre="tout",ptab="comparer",ouvert="foyer",sim=null,sansFRR=false,cout={ttc:"1000",tva:20};
 const scLab=i=>S().taux[i]===0?"Sans":pc(S().taux[i]);
 const seg=(act,opts,cur)=>`<div class="seg">${opts.map(([v,l])=>`<button type="button" data-a="${act}" data-v="${v}" aria-pressed="${v==cur}">${esc(l)}</button>`).join("")}</div>`;
 const scen=()=>seg("scen",[0,1,2].map(i=>[i,scLab(i)]),S().scenario);
@@ -276,29 +287,39 @@ function home(){
     +`<section class="hero2"><span>Le foyer paie</span><div class="big">${p1(g.pct)}</div><span>${e0(g.impots)} d'impôts sur ${e0(g.gagne)} gagnés</span></section>
     <div class="tri">${R.map((x,i)=>`<button data-a="scen" data-v="${i}" aria-pressed="${i===s.scenario}" class="${i===s.scenario?"on":""}">${i?"Prélèv. "+scLab(i):"Sans prélèv."}<b class="num">${p1(tauxGlobal(x,s).pct)}</b></button>`).join("")}</div>
     <section class="card list">${li("Ta société",`impôt ${e0(q.ps+q.ir)}, soit ${p1(part(q.ps+q.ir,q.benef))}`,e0(q.benef),"","plan")}${li("Autres revenus",`impôt ${e0(f.irRev)}, soit ${p1(part(f.irRev,s.revenus))}`,e0(s.revenus),"","set")}${li("Interactive Brokers",`impôt ${e0(f.impotIbkr)}, soit ${p1(part(f.impotIbkr,Math.max(0,s.ibkr)))}`,e0(s.ibkr),"","set")}${li("Reste au foyer","après tous les impôts",e0(q.net+f.revNet+f.ibkrNet))}</section>
+    ${calcul(q,s,tx())}
     <section class="card list">${li("Si tu factures 1 000 € de plus",`impôt en plus : ${e0(plus1)}, soit ${p1(plus1/10)}`,"+ "+e0(1000-plus1))}</section>${fin?"":'<p class="mut" style="margin-top:10px">Tes autres revenus sont comptés sur l\'année entière.</p>'}`;
   }
-  return `<header><h1>${esc(s.societe)}</h1>${yearSel()}</header>${D.ops.length?seg("tab",[["poche","Ma poche"],["compte","Le compte"],["foyer","Le foyer"]],tab):""}${b}${D.ops.length?plus:""}`;
+  return `<header><h1>${esc(s.societe)}</h1><div class="hr">${yearSel()}${D.ops.length?plus:""}</div></header>${D.ops.length?seg("tab",[["poche","Ma poche"],["compte","Le compte"],["foyer","Le foyer"]],tab):""}${b}`;
 }
 const choix=()=>`<p class="cap">Taux de prélèvements sociaux</p><div class="soft">${scen()}</div>`;
+function calcul(r,s,taux){
+  const d=detailIR(r,s),f=foyer(s),g=tauxGlobal(r,s),h=x=>`<h3>${x}</h3>`;
+  return `<details class="card" data-x ${calcOuvert?"open":""}><summary><span><strong>Comment c'est calculé</strong><small>${e0(g.impots)} d'impôts, étape par étape</small></span></summary>
+  ${h("1. Ce qui passe au barème")}${row("Autres revenus",e0(s.revenus))}${row(`Société, au-dessus de ${e0(s.plafond)}`,"+ "+e0(r.exces))}${d.g?row("Interactive Brokers","+ "+e0(d.g)):""}${row("Total du foyer",e0(d.base),"tot")}${row(`Par part (÷ ${val(s.parts)})`,e0(d.q))}
+  ${h("2. L'impôt par tranche, pour une part")}${d.L.map(l=>row(`${e0(l.montant)} × ${pc(l.taux)}<small>${l.haut==null?`au-delà de ${e0(l.bas)}`:`de ${e0(l.bas)} à ${e0(l.haut)}`}</small>`,e0(l.impot))).join("")}${row(`Impôt du foyer (× ${val(s.parts)} parts)`,e0(d.ir),"tot")}
+  ${h("3. Qui paie quoi")}${row("Autres revenus seuls",e0(d.irRev))}${d.g?row("Ajouté par Interactive Brokers",e0(d.irIbkr)):""}${row("Ajouté par la société",e0(r.ir))}
+  ${h("4. Le total")}${row("Impôt du foyer au barème",e0(d.ir))}${row(`Prélèvements sociaux, société<small>${e0(Math.max(0,r.benef))} × ${pc(taux)}</small>`,e0(r.ps))}${row(d.g?`Prélèvements sociaux, Interactive Brokers<small>${e0(d.g)} × ${pc(s.pfuPS)}</small>`:`Flat tax, Interactive Brokers<small>${e0(Math.max(0,s.ibkr))} × ${pc(r2(s.pfuIR+s.pfuPS))}</small>`,e0(f.impotIbkr-d.irIbkr))}${row("Tous les impôts",e0(g.impots),"tot")}${row(`Taux global<small>${e0(g.impots)} ÷ ${e0(g.gagne)} gagnés</small>`,p1(g.pct))}</details>`;
+}
 /* 2. OPÉRATIONS */
 function opsV(){
   const s=S(),all=D.ops.filter(o=>exercice(o.date,s)===an),L=all.filter(o=>filtre==="tout"||o.type===filtre).sort((a,b)=>b.date.localeCompare(a.date));
   const tot=filtre==="ca"?["Total facturé HT",L.reduce((t,o)=>t+caHT(o),0)]:filtre==="dep"?["Total payé TTC",L.reduce((t,o)=>t+o.ttc,0)]:null;
-  return `<header><h1>Opérations</h1>${yearSel()}</header>${seg("filtre",[["tout","Tout"],["ca","Factures"],["dep","Dépenses"]],filtre)}
-  <section class="card">${tot?`<div class="row tot"><span>${tot[0]}</span><b class="num">${e2(tot[1])}</b></div>`:""}${L.length?L.map(opRow).join(""):'<p class="mut">Rien ici pour l\'instant.</p>'}</section>${plus}`;
+  return `<header><h1>Opérations</h1><div class="hr">${yearSel()}${plus}</div></header>${seg("filtre",[["tout","Tout"],["ca","Factures"],["dep","Dépenses"]],filtre)}
+  <section class="card">${tot?`<div class="row tot"><span>${tot[0]}</span><b class="num">${e2(tot[1])}</b></div>`:""}${L.length?L.map(opRow).join(""):'<p class="mut">Rien ici pour l\'instant.</p>'}</section>`;
 }
 /* 3. PRÉVU */
 function planV(){
   sim=sim||clone(S().plan);if(!S().plan.defini)ptab="regler";
   const f=(k,l,max,st)=>`<div class="ed"><label for="i_${k}">${l}</label><input id="i_${k}" data-k="${k}" inputmode="decimal" autocomplete="off" value="${esc(String(sim[k]).replace(".",","))}"></div><input type="range" aria-label="${l}" id="s_${k}" data-k="${k}" min="0" max="${max}" step="${st}" value="${sim[k]}">`;
   return `<header><h1>Mon prévu</h1><span class="mut yr">${an}</span></header>${S().plan.defini?seg("ptab",[["comparer","Prévu / réel"],["regler","Régler"]],ptab):""}
-  ${ptab==="regler"?`<div id="sres"></div><section class="card">${f("tjm","Prix par jour, €",1500,10)}${f("jours","Jours par mois",23,1)}${f("mois","Mois travaillés",12,1)}${f("fraisAn","Dépenses de l'année HT, €",50000,100)}${chk("frr","Voir sans l'exonération FRR",sansFRR)}</section><button class="btn" data-a="plan">Enregistrer mon prévu</button><p class="mut" style="margin-top:8px;text-align:center">Tant que tu n'enregistres pas, c'est juste un essai.</p>`:comparer()}`;
+  ${ptab==="regler"?`<div id="sres"></div><section class="card">${f("tjm","Prix par jour, €",1500,10)}${f("jours","Jours par mois",23,1)}${f("mois","Mois travaillés",12,1)}${f("fraisAn","Dépenses de l'année HT, €",50000,100)}${chk("frr","Voir sans l'exonération FRR",sansFRR)}</section><div id="sdet"></div><button class="btn" data-a="plan">Enregistrer mon prévu</button><p class="mut" style="margin-top:8px;text-align:center">Tant que tu n'enregistres pas, c'est juste un essai.</p>`:comparer()}`;
 }
 function planLive(){
   if(ptab!=="regler")return;
   const s={...S(),plafond:sansFRR?0:S().plafond},ca=sim.tjm*sim.jours*sim.mois,R=s.taux.map(t=>poche(ca,sim.fraisAn,s,t)),r=R[s.scenario];
   $("#sres").innerHTML=hero("En poche sur l'année",r.net)+`<div class="tri">${R.map((x,i)=>`<button data-a="scen" data-v="${i}" class="${i===s.scenario?"on":""}">${scLab(i)}<b class="num">${e0(x.net)}</b></button>`).join("")}</div><p class="mut" style="text-align:center;margin-top:10px">CA ${e0(ca)} · impôts ${e0(r.ps+r.ir)}, soit ${p1(part(r.ps+r.ir,r.benef))}<br>Taux global du foyer : <b>${p1(tauxGlobal(r,s).pct)}</b></p>`;
+  $("#sdet").innerHTML=calcul(r,s,tx());
 }
 function comparer(){
   const s=S(),p=prevu(s),r=annee(D.ops,s,an,tx()),b=poche(p.ca,p.frais,s,tx());
@@ -384,7 +405,7 @@ const V={home:[home],ops:[opsV],plan:[planV,planLive],cost:[cost,costLive],set:[
 function draw(top){
   app.innerHTML=V[vue][0]();V[vue][1]?.();
   $("#nav").innerHTML=[["home","Résumé"],["ops","Opérations"],["plan","Prévu"],["cost","Achat"],["set","Réglages"]].map(([k,l])=>`<button data-a="go" data-v="${k}" ${k===(vue==="add"?"ops":vue)?'aria-current="page"':""}>${svg(k)}${l}</button>`).join("");
-  if(top)scrollTo(0,0);
+  if(top)app.scrollTop=0;
 }
 let tt;function toast(m,undo){const t=$("#toast");t.innerHTML=`<span>${esc(m)}</span>`;if(undo){const b=document.createElement("button");b.textContent="Annuler";b.onclick=()=>{undo();t.className=""};t.append(b)}t.className="on";clearTimeout(tt);tt=setTimeout(()=>t.className="",undo?6000:3000)}
 async function exporter(){
@@ -421,7 +442,7 @@ app.addEventListener("input",ev=>{const e=ev.target;
   if(vue==="plan"){const k=e.dataset.k;if(k){sim[k]=Math.max(0,num(e.value));const o=$((e.type==="range"?"#i_":"#s_")+k);o.value=e.type==="range"?String(sim[k]).replace(".",","):sim[k]}if(e.id==="frr")sansFRR=e.checked;planLive()}
   if(vue==="set")lireReglages();
   if(e.id==="an"){an=+e.value;draw()}});
-app.addEventListener("toggle",e=>{if(e.target.open)ouvert=e.target.dataset.d},true);
+app.addEventListener("toggle",e=>{if("x"in e.target.dataset)calcOuvert=e.target.open;else if(e.target.open)ouvert=e.target.dataset.d},true);
 draw();
 if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
