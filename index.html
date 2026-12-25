@@ -55,7 +55,7 @@ summary{display:flex;align-items:center;justify-content:space-between;min-height
 .ptxt span{font-size:15px;color:#DCE5F6}
 .seg{display:flex;background:var(--field);border-radius:14px;padding:4px;gap:2px}
 .card .seg{margin-bottom:4px}
-.seg button{flex:1;min-height:44px;border-radius:11px;font-weight:600;font-size:15px;color:var(--mut);padding:0 4px}
+.seg button{flex:1;min-width:0;min-height:44px;border-radius:11px;font-weight:600;font-size:clamp(13px,3.85vw,15px);color:var(--mut);padding:0 2px}
 .seg button[aria-pressed=true]{background:var(--accent);color:var(--onacc)}
 .row{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:9px 0;border-top:1px solid var(--line)}
 .row:first-of-type{border-top:0}
@@ -104,7 +104,7 @@ nav svg,.ico svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-wid
 <script id="calc">
 /* ===== CALCULS (aucun affichage ici) ===== */
 const DEF={
-  societe:"Ma société",premierExercice:2027,tjm:600,
+  societe:"Simulation",premierExercice:2027,tjm:600,
   plafond:100000,taux:[0,9.7,18.6],scenario:2,
   parts:2,revenus:0,ibkr:0,ibkrMode:"pfu",pfuIR:12.8,pfuPS:18.6,
   tranches:[[11600,0],[29579,11],[84577,30],[181917,41],[null,45]],
@@ -162,11 +162,21 @@ function detailIR(r,s){
 function annee(ops,s,an,taux){
   let ca=0,frais=0,attente=0;
   for(const o of ops){
-    if(o.type==="mvt"||exercice(o.date,s)!==an)continue;
+    if((o.type!=="ca"&&o.type!=="dep")||exercice(o.date,s)!==an)continue;
     if(o.type==="ca"){ca+=caHT(o);if(!o.paye)attente+=caHT(o)}
     else frais+=depHT(o);
   }
   return{...poche(ca,frais,s,taux),attente:r2(attente)};
+}
+// Revenus du foyer : le réel saisi, puis la fin d'année estimée (le prévu, sauf si le réel l'a dépassé)
+function foyerReel(ops,s,an){
+  let revenus=0,ibkr=0;
+  for(const o of ops)if(o.type==="rev"&&+o.date.slice(0,4)===an){if(o.src==="ibkr")ibkr+=o.montant;else revenus+=o.montant}
+  return{...s,revenus:r2(revenus),ibkr:r2(ibkr)};
+}
+function foyerFin(ops,s,an){
+  const r=foyerReel(ops,s,an);
+  return{...s,revenus:Math.max(s.revenus,r.revenus),ibkr:s.ibkr===0?r.ibkr:Math.max(s.ibkr,r.ibkr)};
 }
 function tresorerie(ops){
   let banque=0,du=0,tva=0,capital=0;
@@ -210,7 +220,7 @@ function clean(d){
   const s=clone(DEF),i=d.reglages||{};
   for(const k of["premierExercice","tjm","plafond","parts","revenus","ibkr","pfuIR","pfuPS"])if(i[k]!=null)s[k]=num(i[k]);
   if(!(s.parts>=1))s.parts=1;
-  if(i.societe)s.societe=String(i.societe).slice(0,40);
+  if(i.societe&&i.societe!=="Ma société")s.societe=String(i.societe).slice(0,40);
   if(i.ibkrMode==="bareme")s.ibkrMode="bareme";
   if([0,1,2].includes(i.scenario))s.scenario=i.scenario;
   if(Array.isArray(i.taux)&&i.taux.length===3)s.taux=i.taux.map(num);
@@ -221,10 +231,11 @@ function clean(d){
     else if(i.plan.frais!=null&&num(i.plan.frais)!==300){s.plan.fraisAn=num(i.plan.frais)*12;s.plan.defini=true} // ancien format
   }
   const ok=x=>/^\d{4}-\d\d-\d\d$/.test(x)?x:today();
-  const ops=d.ops.filter(o=>o&&["ca","dep","mvt"].includes(o.type)).map(o=>{
+  const ops=d.ops.filter(o=>o&&["ca","dep","mvt","rev"].includes(o.type)).map(o=>{
     const b={id:String(o.id||uid()),type:o.type,date:ok(o.date)};
     if(o.type==="ca")return{...b,client:String(o.client||""),jours:num(o.jours),tjm:num(o.tjm),tva:num(o.tva),paye:!!o.paye};
     if(o.type==="dep")return{...b,label:String(o.label||""),cat:CATS.includes(o.cat)?o.cat:"Autre",ttc:num(o.ttc),tva:num(o.tva),recup:!!o.recup,payeur:o.payeur==="pro"?"pro":"perso",rembourse:!!o.rembourse};
+    if(o.type==="rev")return{...b,src:o.src==="ibkr"?"ibkr":"autre",label:String(o.label||""),montant:num(o.montant)};
     return{...b,sens:["apport","retrait","tva"].includes(o.sens)?o.sens:"apport",montant:num(o.montant)};
   });
   return{reglages:s,ops};
@@ -245,6 +256,7 @@ const val=n=>n?String(n).replace(".",","):"";
 const jour=d=>d.split("-").reverse().join("/");
 let S=()=>D.reglages,tx=()=>S().taux[S().scenario];
 const p1=n=>n.toFixed(1).replace(".",",").replace(",0","")+" %";
+const sR=()=>foyerReel(D.ops,S(),an),sF=()=>foyerFin(D.ops,S(),an),anDe=o=>o.type==="rev"?+o.date.slice(0,4):exercice(o.date,S());
 let calcOuvert=false,per="fin",vue="home",an=Math.max(new Date().getFullYear(),S().premierExercice),form={t:"dep"},tab="poche",filtre="tout",ptab="comparer",ouvert="foyer",sim=null,sansFRR=false,cout={ttc:"1000",tva:20};
 const scLab=i=>S().taux[i]===0?"Sans":pc(S().taux[i]);
 const seg=(act,opts,cur)=>`<div class="seg">${opts.map(([v,l])=>`<button type="button" data-a="${act}" data-v="${v}" aria-pressed="${v==cur}">${esc(l)}</button>`).join("")}</div>`;
@@ -267,13 +279,13 @@ function pocket(n,ca){
   <svg viewBox="0 0 360 204" preserveAspectRatio="none" aria-hidden="true"><path d="M8 6h344v128q0 14-12 22l-148 44q-12 5-24 0L20 156Q8 148 8 134z" fill="var(--denim)"/><path d="M8 6h344v26H8z" fill="var(--deep)"/><g fill="none" stroke="var(--thread)" stroke-width="2" stroke-dasharray="8 5"><path d="M16 27h328"/><path d="M17 40v92q0 10 9 16l145 43q9 3 18 0l145-43q9-6 9-16V40"/></g></svg>
   <div class="ptxt"><span>Dans ta poche</span><div class="big">${e0(n)}</div></div></div>`;
 }
-const yearSel=()=>{const s=S(),ans=[...new Set([s.premierExercice,an,...D.ops.map(o=>exercice(o.date,s))])].sort();return ans.length>1?`<select id="an" aria-label="Année">${ans.map(a=>`<option ${a===an?"selected":""}>${a}</option>`).join("")}</select>`:`<span class="mut yr">${an}</span>`};
+const yearSel=()=>{const s=S(),ans=[...new Set([s.premierExercice,an,...D.ops.map(anDe).filter(a=>a>=s.premierExercice)])].sort();return ans.length>1?`<select id="an" aria-label="Année">${ans.map(a=>`<option ${a===an?"selected":""}>${a}</option>`).join("")}</select>`:`<span class="mut yr">${an}</span>`};
 const plus=`<button class="fab" data-a="go" data-v="add">${svg("add")}<span>Ajouter</span></button>`;
 const li=(l,sub,v,c="",go="")=>`<${go?`button data-a="go" data-v="${go}"`:"div"} class="li"><span><strong>${l}</strong>${sub?`<small>${sub}</small>`:""}</span><b class="num ${c}">${v}</b>${go?'<i class="ch" aria-hidden="true">›</i>':""}</${go?"button":"div"}>`;
 const hero=(l,v)=>`<section class="hero2"><span>${l}</span><div class="big ${v<0?"bad":""}">${e0(v)}</div></section>`;
 /* 1. RÉSUMÉ */
 function home(){
-  const s=S(),r=annee(D.ops,s,an,tx());let b;
+  const s=S(),r=annee(D.ops,sR(),an,tx());let b;
   if(!D.ops.length)b=`${pocket(0,0)}<section class="card"><h2>Pour commencer</h2><button class="btn" data-a="import">Charger mes données</button><button class="btn sec" data-a="go" data-v="add">Ajouter une opération</button></section>`;
   else if(tab==="poche"){
     const p=prevu(s),k=p.ca>0?Math.round(r.ca/p.ca*100):0;
@@ -282,13 +294,13 @@ function home(){
     const t=tresorerie(D.ops),prov=r2(r.ps+r.ir),libre=r2(t.banque-t.du-Math.max(0,t.tva)-t.capital-prov);
     b=hero("Vraiment libre",libre)+`<section class="card list">${li("Sur le compte","",e0(t.banque))}${li("La société te doit","frais que tu as avancés","− "+e0(t.du))}${li(t.tva<0?"TVA à récupérer":"TVA à reverser",t.tva<0?"pas encore comptée dans le libre":"elle n'est pas à toi",(t.tva<0?"":"− ")+e0(Math.abs(t.tva)))}${li("Impôts à mettre de côté",`à ${pc(tx())}`,"− "+e0(prov))}${li("Capital","il reste dans la société","− "+e0(t.capital))}</section>${choix()}`;
   }else{
-    const f=foyer(s),fin=per==="fin"&&s.plan.defini,b0=fin?finAnnee(s,r):r,R=s.taux.map(x=>poche(b0.ca,b0.frais,s,x)),q=R[s.scenario],g=tauxGlobal(q,s),m=poche(b0.ca+1000,b0.frais,s,tx()),plus1=r2(m.ps+m.ir-q.ps-q.ir);
-    b=(s.plan.defini?seg("per",[["fin","Fin d'année"],["jour","À ce jour"]],fin?"fin":"jour").replace('class="seg"','class="seg sm"'):"")
+    const fin=per==="fin",s=fin?sF():sR(),f=foyer(s),pv=S(),sub=(x,b,k)=>`impôt ${e0(x)}, soit ${p1(part(x,b))}${fin?"":`<br>prévu sur l'année : ${e0(pv[k])}`}`,b0=fin?finAnnee(s,r):r,R=s.taux.map(x=>poche(b0.ca,b0.frais,s,x)),q=R[s.scenario],g=tauxGlobal(q,s),m=poche(b0.ca+1000,b0.frais,s,tx()),plus1=r2(m.ps+m.ir-q.ps-q.ir);
+    b=seg("per",[["fin","Fin d'année"],["jour","À ce jour"]],per).replace('class="seg"','class="seg sm"')
     +`<section class="hero2"><span>Le foyer paie</span><div class="big">${p1(g.pct)}</div><span>${e0(g.impots)} d'impôts sur ${e0(g.gagne)} gagnés</span></section>
     <div class="tri">${R.map((x,i)=>`<button data-a="scen" data-v="${i}" aria-pressed="${i===s.scenario}" class="${i===s.scenario?"on":""}">${i?"Prélèv. "+scLab(i):"Sans prélèv."}<b class="num">${p1(tauxGlobal(x,s).pct)}</b></button>`).join("")}</div>
-    <section class="card list">${li("Ta société",`impôt ${e0(q.ps+q.ir)}, soit ${p1(part(q.ps+q.ir,q.benef))}`,e0(q.benef),"","plan")}${li("Autres revenus",`impôt ${e0(f.irRev)}, soit ${p1(part(f.irRev,s.revenus))}`,e0(s.revenus),"","set")}${li("Interactive Brokers",`impôt ${e0(f.impotIbkr)}, soit ${p1(part(f.impotIbkr,Math.max(0,s.ibkr)))}`,e0(s.ibkr),"","set")}${li("Reste au foyer","après tous les impôts",e0(q.net+f.revNet+f.ibkrNet))}</section>
+    <section class="card list">${li("Ta société",`impôt ${e0(q.ps+q.ir)}, soit ${p1(part(q.ps+q.ir,q.benef))}`,e0(q.benef),"","plan")}${li("Autres revenus",sub(f.irRev,s.revenus,"revenus"),e0(s.revenus),"",fin?"set":"rev:autre")}${li("Interactive Brokers",sub(f.impotIbkr,Math.max(0,s.ibkr),"ibkr"),e0(s.ibkr),"",fin?"set":"rev:ibkr")}${li("Reste au foyer","après tous les impôts",e0(q.net+f.revNet+f.ibkrNet))}</section>
     ${calcul(q,s,tx())}
-    <section class="card list">${li("Si tu factures 1 000 € de plus",`impôt en plus : ${e0(plus1)}, soit ${p1(plus1/10)}`,"+ "+e0(1000-plus1))}</section>${fin?"":'<p class="mut" style="margin-top:10px">Tes autres revenus sont comptés sur l\'année entière.</p>'}`;
+    <section class="card list">${li("Si tu factures 1 000 € de plus",`impôt en plus : ${e0(plus1)}, soit ${p1(plus1/10)}`,"+ "+e0(1000-plus1))}</section><p class="mut" style="margin-top:10px">${fin?"Ton prévu, ou ton réel s'il l'a déjà dépassé.":"Uniquement ce que tu as saisi. L'impôt est calculé comme si l'année s'arrêtait aujourd'hui."}</p>`;
   }
   return `<header><h1>${esc(s.societe)}</h1><div class="hr">${yearSel()}${D.ops.length?plus:""}</div></header>${D.ops.length?seg("tab",[["poche","Ma poche"],["compte","Le compte"],["foyer","Le foyer"]],tab):""}${b}`;
 }
@@ -303,9 +315,9 @@ function calcul(r,s,taux){
 }
 /* 2. OPÉRATIONS */
 function opsV(){
-  const s=S(),all=D.ops.filter(o=>exercice(o.date,s)===an),L=all.filter(o=>filtre==="tout"||o.type===filtre).sort((a,b)=>b.date.localeCompare(a.date));
-  const tot=filtre==="ca"?["Total facturé HT",L.reduce((t,o)=>t+caHT(o),0)]:filtre==="dep"?["Total payé TTC",L.reduce((t,o)=>t+o.ttc,0)]:null;
-  return `<header><h1>Opérations</h1><div class="hr">${yearSel()}${plus}</div></header>${seg("filtre",[["tout","Tout"],["ca","Factures"],["dep","Dépenses"]],filtre)}
+  const s=S(),all=D.ops.filter(o=>anDe(o)===an),L=all.filter(o=>filtre==="tout"||o.type===filtre).sort((a,b)=>b.date.localeCompare(a.date));
+  const tot=filtre==="ca"?["Total facturé HT",L.reduce((t,o)=>t+caHT(o),0)]:filtre==="dep"?["Total payé TTC",L.reduce((t,o)=>t+o.ttc,0)]:filtre==="rev"?["Total du foyer",L.reduce((t,o)=>t+o.montant,0)]:null;
+  return `<header><h1>Opérations</h1><div class="hr">${yearSel()}${plus}</div></header>${seg("filtre",[["tout","Tout"],["ca","Factures"],["dep","Dépenses"],["rev","Foyer"]],filtre)}
   <section class="card">${tot?`<div class="row tot"><span>${tot[0]}</span><b class="num">${e2(tot[1])}</b></div>`:""}${L.length?L.map(opRow).join(""):'<p class="mut">Rien ici pour l\'instant.</p>'}</section>`;
 }
 /* 3. PRÉVU */
@@ -322,15 +334,17 @@ function planLive(){
   $("#sdet").innerHTML=calcul(r,s,tx());
 }
 function comparer(){
-  const s=S(),p=prevu(s),r=annee(D.ops,s,an,tx()),b=poche(p.ca,p.frais,s,tx());
+  const s=S(),q=sR(),p=prevu(s),r=annee(D.ops,q,an,tx()),b=poche(p.ca,p.frais,s,tx());
   const c=(n,x,y,go)=>{const k=x>0?Math.max(0,y/x*100):0;return `<section class="card cmp"><h2>${n}</h2><div class="cmpr"><span><small>Réel</small><b class="num">${e0(y)}</b></span><span><small>Prévu</small><b class="num mut2">${e0(x)}</b></span></div><div class="bar" aria-hidden="true"><i style="width:${Math.min(100,k)}%;background:var(${go&&y>x?"--c2":"--c4"})"></i></div><p class="mut">${y>x?`${e0(y-x)} de plus que prévu`:`${Math.round(k)} %, il reste ${e0(x-y)}`}</p></section>`};
-  return c("Chiffre d'affaires",p.ca,r.ca)+c("Dépenses",p.frais,r.frais,1)+c("Dans ta poche",b.net,r.net)+choix();
+  return c("Chiffre d'affaires",p.ca,r.ca)+c("Dépenses",p.frais,r.frais,1)+c("Dans ta poche",b.net,r.net)+c("Autres revenus du foyer",s.revenus,q.revenus)+c("Interactive Brokers",s.ibkr,q.ibkr)+choix();
 }
 const SENS={apport:"Apport en capital",retrait:"Virement vers toi",tva:"TVA payée à l'État"};
+const SRC={autre:"Autres revenus",ibkr:"Interactive Brokers"};
 function opRow(o){
   let a,b,c;
   if(o.type==="ca"){a=o.client||"Facture";b=`${val(o.jours)} j × ${e0(o.tjm)} · ${o.paye?"encaissé":"en attente"}`;c="+ "+e2(caHT(o))}
   else if(o.type==="dep"){a=o.label||o.cat;b=`${o.cat} · ${o.payeur==="pro"?"payé par la société":o.rembourse?"remboursé":"à te rembourser"}`;c="− "+e2(o.ttc)}
+  else if(o.type==="rev"){a=o.label||SRC[o.src];b=`${SRC[o.src]} · foyer`;c=(o.montant<0?"− ":"+ ")+e2(Math.abs(o.montant))}
   else{a=SENS[o.sens];b="Hors résultat";c=e2(o.montant)}
   return `<button class="op" data-a="edit" data-v="${esc(o.id)}"><span><strong>${esc(a)}</strong><span class="mut">${jour(o.date)} · ${esc(b)}</span></span><span class="num">${c}</span></button>`;
 }
@@ -349,25 +363,33 @@ function add(){
   else if(t==="ca")b=`<label class="f hero">Jours facturés<input id="jours" inputmode="decimal" autocomplete="off" placeholder="0" value="${val(o.jours)}"></label>
    <label class="f">Client<input id="client" autocomplete="off" placeholder="Ex. Client A" value="${esc(o.client||"")}"></label>
    <div class="two">${inp("tjm","Prix par jour HT",val(o.tjm??S().plan.tjm))}${tvSel("tva",o.tva??20)}</div>${date}${chk("paye","Déjà encaissé",o.paye)}`;
+  else if(t==="rev"){const src=o.src||form.src||"autre",d0=S().premierExercice+"-01-01";
+   b=`<label class="f hero">Montant reçu<input id="montant" autocomplete="off" placeholder="0 €" value="${o.montant<0?o.montant:val(o.montant)}"></label>
+   <label class="f">Source<select id="src">${Object.entries(SRC).map(([k,l])=>`<option value="${k}" ${k===src?"selected":""}>${l}</option>`).join("")}</select></label>
+   <label class="f">Note<input id="label" autocomplete="off" placeholder="Ex. salaire de janvier" value="${esc(o.label||"")}"></label>
+   <label class="f">Date<input type="date" id="date" value="${esc(o.date||(today()<d0?d0:today()))}"></label>`}
   else b=`<label class="f hero">Montant<input id="montant" inputmode="decimal" autocomplete="off" placeholder="0 €" value="${val(o.montant)}"></label>
    <label class="f">Type<select id="sens">${Object.entries(SENS).map(([k,l])=>`<option value="${k}" ${k===o.sens?"selected":""}>${l}</option>`).join("")}</select></label>${date}`;
   return `<header><h1>${form.o?"Modifier":"Ajouter"}</h1><button class="ico" data-a="go" data-v="ops" aria-label="Annuler" style="font-size:22px">✕</button></header>
-  ${form.o?"":seg("type",[["dep","Dépense"],["ca","Facture"],["mvt","Mouvement"]],t)}
+  ${form.o?"":seg("type",[["dep","Dépense"],["ca","Facture"],["rev","Foyer"],["mvt","Banque"]],t)}
   <form class="card" id="fo">${b}<div class="live" id="live" aria-live="polite"></div><button class="btn">Enregistrer</button>${form.o?'<button type="button" class="btn del" data-a="del">Supprimer</button>':""}</form>`;
 }
 function lire(){
   const v=i=>$("#"+i)?.value||"",c=i=>!!$("#"+i)?.checked,b={id:form.o?.id||uid(),type:form.t,date:v("date")||today()};
   if(form.t==="dep")return{...b,label:v("label").trim(),cat:v("cat"),ttc:num(v("ttc")),tva:num(v("tva")),recup:c("recup"),payeur:c("perso")?"perso":"pro",rembourse:c("perso")&&c("remb")};
   if(form.t==="ca")return{...b,client:v("client").trim(),jours:num(v("jours")),tjm:num(v("tjm")),tva:num(v("tva")),paye:c("paye")};
+  if(form.t==="rev")return{...b,src:v("src"),label:v("label").trim(),montant:num(v("montant"))};
   return{...b,sens:v("sens"),montant:num(v("montant"))};
 }
-const montantDe=o=>o.type==="ca"?caHT(o):o.type==="dep"?o.ttc:o.montant;
+const montantDe=o=>o.type==="ca"?caHT(o):o.type==="dep"?o.ttc:Math.abs(o.montant);
 function live(){
   const o=lire(),el=$("#live");if(!el)return;
   if($("#remb"))$("#remb").closest("label").style.display=$("#perso").checked?"":"none";
   if(!(montantDe(o)>0)){el.innerHTML='<span class="mut">Saisis un montant pour voir l\'effet sur ta poche.</span>';return}
+  if(o.type==="rev"){const y=anDe(o),a=foyerReel(D.ops.filter(x=>x.id!==o.id),S(),y),b=foyerReel([...D.ops.filter(x=>x.id!==o.id),o],S(),y),k=o.src==="ibkr"?"ibkr":"revenus";
+    el.innerHTML=y<S().premierExercice?`<span class="bad">Date en ${y} : ce revenu ne comptera pas dans ${S().premierExercice}.</span>`:row("Déjà saisi en "+y,e2(a[k]))+row("Après cette saisie",e2(b[k]),"tot")+row("Prévu sur l'année",e2(S()[k]))+`<p class="mut">${o.src==="ibkr"?"Gain réalisé. Pour une perte, mets un moins devant.":"Montant imposable, après l'abattement de 10 %, comme dans ton prévu."}</p>`;return}
   if(o.type==="mvt"){el.innerHTML=`<span class="mut">Ce mouvement change le compte de la société, pas ton bénéfice.</span>`;return}
-  const s=S(),y=exercice(o.date,s),autres=D.ops.filter(x=>x.id!==o.id),a=annee(autres,s,y,tx()),b=annee([...autres,o],s,y,tx());
+  const y=exercice(o.date,S()),s=foyerReel(D.ops,S(),y),autres=D.ops.filter(x=>x.id!==o.id),a=annee(autres,s,y,tx()),b=annee([...autres,o],s,y,tx());
   el.innerHTML=(o.type==="dep"
     ?row("TVA récupérée",e2(depTVA(o)))+row("Impôts et prélèvements en moins",e2(a.ps+a.ir-b.ps-b.ir))+row("Sort vraiment de ta poche",e2(a.net-b.net),"tot")
     :row("À facturer TTC",e2(caHT(o)+caTVA(o)))+row("Prélèvements et impôt",e2(b.ps+b.ir-a.ps-a.ir))+row("Entre dans ta poche",e2(b.net-a.net),"tot"))
@@ -378,7 +400,7 @@ function cost(){return `<header><h1>Combien ça me coûte ?</h1></header>
   ${choix()}<div id="cres"></div>`}
 function costLive(){
   cout={ttc:$("#cttc").value,tva:num($("#ctva").value)};
-  const p=num(cout.ttc),reel=annee(D.ops,S(),an,tx()),c=coutReel(p,cout.tva,true,S(),tx(),reel),pl=finAnnee(S(),reel),eco=p>0?(p-c.reel)/p*100:0;
+  const p=num(cout.ttc),reel=annee(D.ops,sR(),an,tx()),c=coutReel(p,cout.tva,true,sF(),tx(),reel),pl=finAnnee(S(),reel),eco=p>0?(p-c.reel)/p*100:0;
   $("#cres").innerHTML=`<section class="card" style="text-align:center"><p class="mut">Payé par la société, il te coûte vraiment</p><p class="big" style="font-size:46px;font-weight:700;letter-spacing:-.02em">${e2(c.reel)}</p><p class="good"><b>${eco.toFixed(1).replace(".",",")} % de moins</b> qu'avec ton argent perso</p></section>
   <section class="card">${row("Prix payé",e2(p))}${row("TVA récupérée","− "+e2(c.tva))}${row("Prélèvements évités","− "+e2(c.ps))}${row("Impôt évité","− "+e2(c.ir))}${row("Coût réel",e2(c.reel),"tot")}
   <p class="mut">Calculé sur ta fin d'année estimée : ${e0(pl.ca)} de CA et ${e0(pl.frais)} de dépenses. C'est ton prévu, ou ton réel s'il l'a dépassé. L'achat doit être professionnel.</p><button class="btn sec" data-a="go" data-v="plan">${S().plan.defini?"Modifier":"Entrer"} mon prévu</button></section>`;
@@ -386,9 +408,9 @@ function costLive(){
 function sett(){
   const s=S(),t=s.tranches,d=(k,l,sub,b)=>`<details class="card" name="reg" data-d="${k}" ${ouvert===k?"open":""}><summary><span><strong>${l}</strong><small>${sub}</small></span></summary>${b}</details>`;
   return `<header><h1>Réglages</h1></header>
-  ${d("foyer","Mon foyer","Revenus, parts, Interactive Brokers",`${inp("revenus","Autres revenus imposables, par an",val(s.revenus),'placeholder="0 €"')}<p class="mut">Salaires du couple après l'abattement de 10 %, sans la société ni Interactive Brokers.</p>${inp("parts","Nombre de parts",val(s.parts))}
-  ${inp("ibkr","Gains nets Interactive Brokers, par an",s.ibkr<0?String(s.ibkr):val(s.ibkr),'placeholder="0 €"').replace('inputmode="decimal"','inputmode="text"')}<p class="mut" style="margin-bottom:10px">Plus-values moins pertes, et dividendes.</p>${seg("ibm",[["pfu","Flat tax "+pc(r2(s.pfuIR+s.pfuPS))],["bareme","Barème"]],s.ibkrMode)}<div class="live" id="fl"></div>`)}
-  ${d("soc","Ma société","Nom, plafond, taux des scénarios",`<label class="f">Nom affiché<input id="societe" maxlength="40" value="${esc(s.societe)}"></label>${inp("plafond","Bénéfice sans impôt sur le revenu, jusqu'à",val(s.plafond))}<p class="mut">100 000 € selon ton avocat. À confirmer par écrit.</p>
+  ${d("foyer","Mon foyer","Revenus prévus, parts, Interactive Brokers",`${inp("revenus","Autres revenus imposables, prévu sur l'année",val(s.revenus),'placeholder="0 €"')}<p class="mut">Salaires du couple après l'abattement de 10 %, sans la société ni Interactive Brokers.</p>${inp("parts","Nombre de parts",val(s.parts))}
+  ${inp("ibkr","Gains nets Interactive Brokers, prévu sur l'année",s.ibkr<0?String(s.ibkr):val(s.ibkr),'placeholder="0 €"').replace('inputmode="decimal"','inputmode="text"')}<p class="mut" style="margin-bottom:10px">Plus-values moins pertes, et dividendes. Le réel se saisit avec « Ajouter », onglet Foyer.</p>${seg("ibm",[["pfu","Flat tax "+pc(r2(s.pfuIR+s.pfuPS))],["bareme","Barème"]],s.ibkrMode)}<div class="live" id="fl"></div>`)}
+  ${d("soc","Société et taux","Nom, plafond, taux des scénarios",`<label class="f">Nom affiché<input id="societe" maxlength="40" value="${esc(s.societe)}"></label>${inp("plafond","Bénéfice sans impôt sur le revenu, jusqu'à",val(s.plafond))}<p class="mut">100 000 € selon ton avocat. À confirmer par écrit.</p>
   <div class="two">${inp("t1","Scénario 2, en %",val(s.taux[1]))}${inp("t2","Scénario 3, en %",val(s.taux[2]))}</div>`)}
   ${d("bar","Barème de l'impôt","Tranches 2026, à actualiser",t.map((x,i)=>i<4?`<div class="two">${inp("bh"+i,"Jusqu'à",val(x[0]))}${inp("bt"+i,"Taux en %",String(x[1]).replace(".",","))}</div>`:inp("bt4","Au-delà, taux en %",val(x[1]))).join(""))}
   ${d("data","Mes données","Sauvegarder ou charger un fichier",`<p class="mut">Elles restent dans ce téléphone. Si tu supprimes l'app, elles partent avec : fais une sauvegarde de temps en temps.</p><button class="btn" data-a="export">Sauvegarder</button><button class="btn sec" data-a="import">Charger un fichier</button>`)}
@@ -397,7 +419,7 @@ function sett(){
 function foyerLive(){const f=foyer(S());$("#fl").innerHTML=row("Impôt sur les autres revenus",e2(f.irRev))+row("Impôt sur Interactive Brokers",e2(f.impotIbkr))}
 function lireReglages(){
   const s=S(),v=i=>num($("#"+i).value);
-  s.revenus=Math.max(0,v("revenus"));s.parts=Math.max(1,v("parts"));s.ibkr=v("ibkr");s.societe=$("#societe").value.trim()||"Ma société";s.plafond=Math.max(0,v("plafond"));s.taux=[0,v("t1"),v("t2")];
+  s.revenus=Math.max(0,v("revenus"));s.parts=Math.max(1,v("parts"));s.ibkr=v("ibkr");s.societe=$("#societe").value.trim()||"Simulation";s.plafond=Math.max(0,v("plafond"));s.taux=[0,v("t1"),v("t2")];
   s.tranches=s.tranches.map((x,i)=>[i<4?v("bh"+i):null,v("bt"+i)]);
   save();foyerLive();
 }
@@ -424,7 +446,8 @@ function importer(){
 }
 document.addEventListener("click",ev=>{
   const b=ev.target.closest("[data-a]");if(!b)return;const a=b.dataset.a,v=b.dataset.v;
-  if(a==="go"){$("#toast").className="";if(v==="add")form={t:filtre==="ca"&&vue==="ops"?"ca":"dep"};if(v==="set"&&vue==="home")ouvert="foyer";if(v==="plan")sim=null;vue=v;draw(1)}
+  if(a==="go"&&v.startsWith("rev:")){form={t:"rev",src:v.slice(4)};vue="add";draw(1);return}
+  if(a==="go"){$("#toast").className="";if(v==="add")form={t:vue==="ops"&&filtre!=="tout"?filtre:"dep"};if(v==="set"&&vue==="home")ouvert="foyer";if(v==="plan")sim=null;vue=v;draw(1)}
   if(a==="scen"){S().scenario=+v;save();draw()}
   if(a==="tab"){tab=v;draw()}if(a==="per"){per=v;draw()}if(a==="filtre"){filtre=v;draw()}if(a==="ptab"){ptab=v;draw()}
   if(a==="type"){form={t:v};draw()}
@@ -435,7 +458,7 @@ document.addEventListener("click",ev=>{
   if(a==="export")exporter();if(a==="import")importer();
 });
 app.addEventListener("submit",ev=>{ev.preventDefault();const o=lire();if(!(montantDe(o)>0)){toast("Il manque le montant");return}
-  const old=D.ops;D.ops=[...old.filter(x=>x.id!==o.id),o];save();if(o.type!=="mvt")an=exercice(o.date,S());form={t:"dep"};vue="home";draw(1);toast("Enregistré",()=>{D.ops=old;save();draw()})});
+  const old=D.ops;D.ops=[...old.filter(x=>x.id!==o.id),o];save();if(o.type!=="mvt")an=Math.max(anDe(o),S().premierExercice);if(o.type==="rev"){tab="foyer";per="jour"}form={t:"dep"};vue="home";draw(1);toast("Enregistré",()=>{D.ops=old;save();draw()})});
 app.addEventListener("input",ev=>{const e=ev.target;
   if(vue==="add"){if(e.id==="cat"){const x=SANS_TVA[e.value];$("#recup").checked=!x;$("#tva").value=x?0:20}live()}
   if(vue==="cost")costLive();
